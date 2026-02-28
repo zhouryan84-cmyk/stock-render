@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>A股智能分析系统</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0a0e1a}
+    .app{
+      min-height:100vh;background:#0a0e1a;
+      background-image:
+        radial-gradient(ellipse at 15% 20%,rgba(220,38,38,.07) 0%,transparent 50%),
+        radial-gradient(ellipse at 85% 75%,rgba(99,102,241,.06) 0%,transparent 50%);
+      font-family:'Noto Serif SC',serif;color:#e8e0d0;padding:32px 20px 60px;
+    }
+
+    /* Header */
+    .header{text-align:center;margin-bottom:36px}
+    .logo-badge{
+      display:inline-flex;align-items:center;gap:6px;
+      background:linear-gradient(135deg,#4f46e5,#6366f1);
+      color:#fff;font-size:11px;letter-spacing:3px;padding:5px 14px;
+      border-radius:2px;margin-bottom:14px;font-family:'JetBrains Mono',monospace;
+    }
+    .ds-dot{width:7px;height:7px;border-radius:50%;background:#a5b4fc;animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+    .title{
+      font-size:clamp(24px,4vw,44px);font-weight:700;
+      background:linear-gradient(135deg,#f59e0b 0%,#fcd34d 50%,#f59e0b 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px;
+    }
+    .subtitle{color:#6b7280;font-size:13px;letter-spacing:1px;font-family:'JetBrains Mono',monospace}
+    .powered{display:block;margin-top:5px;font-size:11px;color:#374151;font-family:'JetBrains Mono',monospace}
+    .powered span{color:#818cf8}
+
+    /* Data source tags */
+    .sources{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+    .src-tag{
+      font-size:10px;font-family:'JetBrains Mono',monospace;
+      padding:2px 8px;border-radius:3px;letter-spacing:.5px;
+    }
+    .src-akshare{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.25)}
+    .src-eastmoney{background:rgba(245,158,11,.1);color:#f59e0b;border:1px solid rgba(245,158,11,.2)}
+    .src-ths{background:rgba(99,102,241,.12);color:#818cf8;border:1px solid rgba(99,102,241,.25)}
+    .src-huibo{background:rgba(236,72,153,.1);color:#f472b6;border:1px solid rgba(236,72,153,.2)}
+    .src-deepseek{background:rgba(255,255,255,.05);color:#9ca3af;border:1px solid rgba(255,255,255,.1)}
+
+    .main-card{max-width:920px;margin:0 auto}
+
+    /* API Key */
+    .apikey-panel{
+      background:rgba(99,102,241,.04);border:1px solid rgba(99,102,241,.2);
+      border-radius:12px;padding:18px 22px;margin-bottom:18px;
+    }
+    .panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .panel-label{font-size:11px;color:#818cf8;letter-spacing:2px;font-family:'JetBrains Mono',monospace}
+    .badge{font-size:11px;font-family:'JetBrains Mono',monospace;padding:2px 10px;border-radius:10px}
+    .ok{background:rgba(34,197,94,.1);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
+    .no{background:rgba(220,38,38,.1);color:#f87171;border:1px solid rgba(220,38,38,.2)}
+    .row{display:flex;gap:10px}
+    .key-inp{
+      flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+      border-radius:8px;padding:10px 14px;color:#e8e0d0;font-size:13px;
+      font-family:'JetBrains Mono',monospace;outline:none;transition:border-color .2s;
+    }
+    .key-inp:focus{border-color:rgba(99,102,241,.5)}
+    .key-inp::placeholder{color:#374151}
+    .btn-in{
+      background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3);color:#818cf8;
+      border-radius:8px;padding:10px 18px;font-size:12px;cursor:pointer;
+      font-family:'JetBrains Mono',monospace;transition:all .2s;white-space:nowrap;
+    }
+    .btn-in:hover{background:rgba(99,102,241,.28)}
+    .btn-rd{
+      background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.2);color:#f87171;
+      border-radius:8px;padding:10px 14px;font-size:12px;cursor:pointer;
+      font-family:'JetBrains Mono',monospace;transition:all .2s;
+    }
+    .btn-rd:hover{background:rgba(220,38,38,.18)}
+    .hint{margin-top:10px;font-size:11px;color:#4b5563;font-family:'JetBrains Mono',monospace;line-height:2}
+    .hint a{color:#818cf8;text-decoration:underline}
+    .chip{
+      display:inline-block;background:rgba(34,197,94,.12);color:#4ade80;
+      border:1px solid rgba(34,197,94,.25);border-radius:4px;padding:1px 6px;
+      font-size:10px;margin-left:4px;vertical-align:middle;
+    }
+
+    /* Search */
+    .search-box{
+      background:rgba(255,255,255,.025);border:1px solid rgba(245,158,11,.2);
+      border-radius:12px;padding:22px;margin-bottom:22px;
+    }
+    .search-lbl{font-size:12px;color:#f59e0b;letter-spacing:2px;font-family:'JetBrains Mono',monospace;margin-bottom:12px;display:block}
+    .s-inp{
+      flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+      border-radius:8px;padding:14px 18px;color:#e8e0d0;font-size:16px;
+      font-family:'Noto Serif SC',serif;outline:none;transition:border-color .2s;
+    }
+    .s-inp:focus{border-color:rgba(245,158,11,.5)}
+    .s-inp::placeholder{color:#4b5563}
+    .btn-main{
+      background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;
+      border-radius:8px;padding:14px 26px;font-size:15px;font-family:'Noto Serif SC',serif;
+      cursor:pointer;transition:all .2s;white-space:nowrap;font-weight:600;letter-spacing:1px;
+    }
+    .btn-main:hover:not(:disabled){background:linear-gradient(135deg,#ef4444,#dc2626);transform:translateY(-1px);box-shadow:0 4px 20px rgba(220,38,38,.3)}
+    .btn-main:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+    .tag-lbl{font-size:11px;color:#4b5563;font-family:'JetBrains Mono',monospace}
+    .s-tag{
+      background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);color:#f59e0b;
+      padding:4px 12px;border-radius:20px;font-size:12px;cursor:pointer;
+      transition:all .2s;font-family:'JetBrains Mono',monospace;
+    }
+    .s-tag:hover{background:rgba(245,158,11,.18);border-color:rgba(245,158,11,.5)}
+
+    /* Loading */
+    .loading-panel{background:rgba(255,255,255,.02);border:1px solid rgba(245,158,11,.12);border-radius:12px;padding:44px;text-align:center}
+    .spinner{width:46px;height:46px;border:2px solid rgba(245,158,11,.15);border-top-color:#f59e0b;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 18px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .prog-txt{color:#f59e0b;font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:1px}
+    .steps{margin-top:14px;display:flex;flex-direction:column;gap:5px;align-items:center}
+    .step{font-size:11px;font-family:'JetBrains Mono',monospace;color:#2d3748;transition:color .3s}
+    .step.active{color:#f59e0b}
+    .step.done{color:#4ade80}
+    /* 服务唤醒提示 */
+    .wake-notice{
+      margin-top:16px;padding:10px 16px;background:rgba(245,158,11,.08);
+      border:1px solid rgba(245,158,11,.2);border-radius:8px;
+      font-size:11px;font-family:'JetBrains Mono',monospace;color:#fbbf24;line-height:1.8;
+    }
+
+    /* Data badges row */
+    .data-badges{display:flex;flex-wrap:wrap;gap:6px;padding:10px 22px;background:rgba(34,197,94,.03);border-top:1px solid rgba(34,197,94,.1)}
+    .db{font-size:10px;font-family:'JetBrains Mono',monospace;padding:2px 8px;border-radius:3px}
+    .db-on{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.25)}
+    .db-off{background:rgba(255,255,255,.04);color:#374151;border:1px solid rgba(255,255,255,.08)}
+
+    /* Report */
+    .report-wrap{border-radius:12px;overflow:hidden;animation:fadeIn .5s ease;border:1px solid rgba(255,255,255,.07)}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    .report-header{
+      background:linear-gradient(135deg,rgba(220,38,38,.12),rgba(185,28,28,.08));
+      border-bottom:1px solid rgba(220,38,38,.2);padding:14px 22px;
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+    }
+    .report-title{font-size:12px;color:#dc2626;font-family:'JetBrains Mono',monospace;letter-spacing:2px}
+    .report-meta{display:flex;align-items:center;gap:10px}
+    .r-date{font-size:11px;color:#4b5563;font-family:'JetBrains Mono',monospace}
+    .copy-btn{
+      background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#9ca3af;
+      border-radius:6px;padding:4px 12px;font-size:11px;cursor:pointer;
+      font-family:'JetBrains Mono',monospace;transition:all .2s;
+    }
+    .copy-btn:hover{background:rgba(255,255,255,.1);color:#e8e0d0}
+    .report-body{padding:26px 30px;line-height:1.95;background:rgba(255,255,255,.015)}
+    .rline{margin-bottom:6px;color:#d1c9bb;font-size:15px}
+    .rtitle{font-size:17px;color:#f59e0b;margin:26px 0 12px;padding-bottom:6px;border-bottom:1px solid rgba(245,158,11,.18);font-weight:600}
+    .rtitle2{font-size:15px;color:#fbbf24;margin:16px 0 8px;font-weight:600}
+    .ritem{margin:5px 0 5px 18px;color:#d1c9bb;font-size:14px;list-style:none;padding-left:12px;border-left:2px solid rgba(245,158,11,.28);line-height:1.7}
+    strong{color:#fcd34d;font-weight:600}
+
+    /* Chat */
+    .chat-panel{background:rgba(255,255,255,.01);border-top:none}
+    .chat-divider{
+      display:flex;align-items:center;gap:12px;padding:14px 22px;
+      background:rgba(99,102,241,.05);border-top:1px solid rgba(99,102,241,.15);
+      border-bottom:1px solid rgba(99,102,241,.1);
+    }
+    .chat-dicon{font-size:16px}
+    .chat-dtxt{font-size:12px;color:#818cf8;font-family:'JetBrains Mono',monospace;letter-spacing:1px}
+    .chat-dsub{font-size:11px;color:#374151;font-family:'JetBrains Mono',monospace;margin-left:auto}
+    .msgs{padding:16px 22px;display:flex;flex-direction:column;gap:14px;max-height:600px;overflow-y:auto}
+    .msgs::-webkit-scrollbar{width:4px}
+    .msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+    .msg{display:flex;gap:10px;animation:msgIn .3s ease}
+    @keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    .msg-u{flex-direction:row-reverse}
+    .av{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px}
+    .av-ai{background:linear-gradient(135deg,#4f46e5,#6366f1)}
+    .av-u{background:linear-gradient(135deg,#dc2626,#b91c1c)}
+    .bubble{max-width:82%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.8}
+    .b-ai{background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.15);color:#d1c9bb;border-radius:4px 12px 12px 12px}
+    .b-u{background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.2);color:#e8d4d4;border-radius:12px 4px 12px 12px}
+    .b-ai strong{color:#a5b4fc}
+    .b-ai .ritem{border-left-color:rgba(99,102,241,.4);color:#c4bdf5}
+    .typing{display:flex;align-items:center;gap:5px;padding:4px 0}
+    .td{width:6px;height:6px;border-radius:50%;background:#818cf8;animation:typ 1.2s infinite}
+    .td:nth-child(2){animation-delay:.2s}
+    .td:nth-child(3){animation-delay:.4s}
+    @keyframes typ{0%,60%,100%{opacity:.3;transform:scale(.8)}30%{opacity:1;transform:scale(1)}}
+    .chat-inp-area{padding:14px 22px 18px;border-top:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.15)}
+    .quick-qs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+    .qq{
+      background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);color:#818cf8;
+      padding:5px 12px;border-radius:16px;font-size:12px;cursor:pointer;
+      transition:all .2s;font-family:'JetBrains Mono',monospace;
+    }
+    .qq:hover{background:rgba(99,102,241,.18)}
+    .chat-row{display:flex;gap:10px}
+    .c-inp{
+      flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+      border-radius:8px;padding:12px 16px;color:#e8e0d0;font-size:14px;
+      font-family:'Noto Serif SC',serif;outline:none;transition:border-color .2s;resize:none;min-height:44px;
+    }
+    .c-inp:focus{border-color:rgba(99,102,241,.4)}
+    .c-inp::placeholder{color:#374151}
+    .send-btn{
+      background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;border:none;
+      border-radius:8px;padding:12px 20px;font-size:14px;cursor:pointer;
+      transition:all .2s;white-space:nowrap;font-family:'Noto Serif SC',serif;
+    }
+    .send-btn:hover:not(:disabled){opacity:.9;transform:translateY(-1px)}
+    .send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+    /* Error */
+    .err-panel{background:rgba(220,38,38,.04);border:1px solid rgba(220,38,38,.2);border-radius:12px;padding:22px;color:#f87171;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.9}
+    .err-tip{margin-top:8px;color:#fbbf24;font-size:12px}
+
+    .disc{text-align:center;color:#1f2937;font-size:11px;margin-top:22px;font-family:'JetBrains Mono',monospace}
+
+    @media(max-width:600px){
+      .row,.chat-row{flex-direction:column}
+      .report-body{padding:18px 14px}
+      .msgs,.chat-inp-area{padding-left:14px;padding-right:14px}
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState, useRef, useEffect} = React;
+
+const SK = "ashare_ds_key";
+const HK = "ashare_history";
+const DEFAULT = ["长飞光纤","宁德时代","中芯国际","贵州茅台","比亚迪"];
+
+const ANA_STEPS = [
+  "查找股票代码…",
+  "从东方财富获取实时行情…",
+  "抓取最新新闻资讯…",
+  "读取机构研究报告…",
+  "获取财务数据…",
+  "DeepSeek 深度分析中…",
+  "生成完整报告…",
+];
+
+const QUICK = [
+  "最近产品价格走势如何？",
+  "主力资金是净流入还是净流出？",
+  "机构研报对它的评级如何？",
+  "和竞争对手相比优势在哪？",
+  "现在估值贵不贵？",
+  "下一个催化剂是什么？",
+];
+
+function md(text, inBubble=false) {
+  return text.split("\n").map((line,i)=>{
+    if(/^#{1,2} /.test(line)) return <h2 key={i} className="rtitle">{line.replace(/^#{1,2} /,"")}</h2>;
+    if(/^###/.test(line))     return <h3 key={i} className="rtitle2">{line.replace(/^###+ /,"")}</h3>;
+    if(/\*\*/.test(line)){
+      const p=line.split("**");
+      return <p key={i} className="rline" style={inBubble?{marginBottom:"3px"}:{}}>{p.map((s,j)=>j%2===1?<strong key={j}>{s}</strong>:s)}</p>;
+    }
+    if(/^[-•*]\s/.test(line)||/^\d+\.\s/.test(line))
+      return <li key={i} className="ritem">{line.replace(/^[-•*\d.]+\s/,"")}</li>;
+    if(line.trim()==="") return <br key={i}/>;
+    return <p key={i} className="rline" style={inBubble?{marginBottom:"3px"}:{}}>{line}</p>;
+  });
+}
+
+function App(){
+  const [apiKey, setApiKey]   = useState(()=>localStorage.getItem(SK)||"");
+  const [kIn,    setKIn]      = useState("");
+  const [kSet,   setKSet]     = useState(()=>!!localStorage.getItem(SK));
+  const [showK,  setShowK]    = useState(!localStorage.getItem(SK));
+
+  const [inp,      setInp]    = useState("");
+  const [hist,     setHist]   = useState(()=>{try{return JSON.parse(localStorage.getItem(HK))||DEFAULT}catch{return DEFAULT}});
+
+  const [loading,  setLoading]= useState(false);
+  const [sIdx,     setSIdx]   = useState(-1);
+  const [slowWarn, setSlowWarn]= useState(false);
+  const [report,   setReport] = useState(null);
+  const [rFor,     setRFor]   = useState("");
+  const [rCode,    setRCode]  = useState("");
+  const [badges,   setBadges] = useState(null);
+  const [error,    setError]  = useState(null);
+  const [copied,   setCopied] = useState(false);
+
+  const [chatH,  setChatH]    = useState([]);
+  const [chatMs, setChatMs]   = useState([]);
+  const [chatIn, setChatIn]   = useState("");
+  const [chatLd, setChatLd]   = useState(false);
+
+  const endRef = useRef(null);
+  const cinRef = useRef(null);
+
+  useEffect(()=>{endRef.current?.scrollIntoView({behavior:"smooth"})},[chatMs,chatLd]);
+
+  const saveKey = ()=>{
+    const k=kIn.trim();
+    if(!k){alert("请输入 DeepSeek API Key");return}
+    localStorage.setItem(SK,k);setApiKey(k);setKSet(true);setShowK(false);setKIn("");
+  };
+  const clearKey = ()=>{localStorage.removeItem(SK);setApiKey("");setKSet(false);setShowK(true)};
+
+  const analyze = async(name)=>{
+    name=(name||inp).trim();
+    if(!name||!apiKey){if(!apiKey)setShowK(true);return}
+
+    setLoading(true);setReport(null);setError(null);setRFor(name);setSIdx(0);
+    setSlowWarn(false);setChatH([]);setChatMs([]);setBadges(null);
+
+    const timers = ANA_STEPS.map((_,i)=>setTimeout(()=>setSIdx(i), i*1500));
+    // 8秒后如果还没回来，提示服务器正在唤醒
+    const warnT = setTimeout(()=>setSlowWarn(true), 8000);
+
+    try{
+      const res = await fetch("/api/analyze",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({stock:name, apiKey})
+      });
+      timers.forEach(clearTimeout); clearTimeout(warnT);
+
+      const data = await res.json();
+      if(!res.ok) throw new Error(data?.error||`请求失败 (${res.status})`);
+      if(!data.result) throw new Error("未获取到有效回复");
+
+      setSIdx(ANA_STEPS.length);
+      setReport(data.result);
+      setRFor(data.stock_name||name);
+      setRCode(data.stock_code||"");
+      setBadges(data.data_badges);
+      setChatH([{role:"assistant",content:data.result}]);
+
+      const h=[name,...hist.filter(x=>x!==name)].slice(0,8);
+      setHist(h); localStorage.setItem(HK,JSON.stringify(h));
+    }catch(e){
+      timers.forEach(clearTimeout); clearTimeout(warnT);
+      setError(e.message);
+    }finally{
+      setLoading(false);setSlowWarn(false);
+    }
+  };
+
+  const sendChat = async(q)=>{
+    q=(q||chatIn).trim();
+    if(!q||chatLd) return;
+    setChatIn(""); setChatMs(p=>[...p,{from:"user",text:q}]); setChatLd(true);
+    try{
+      const res = await fetch("/api/chat",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({apiKey,stock:rFor,history:chatH,question:q})
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data?.error||`请求失败 (${res.status})`);
+      setChatMs(p=>[...p,{from:"ai",text:data.result}]);
+      setChatH(p=>[...p,{role:"user",content:q},{role:"assistant",content:data.result}]);
+    }catch(e){
+      setChatMs(p=>[...p,{from:"ai",text:`⚠ 错误：${e.message}`}]);
+    }finally{
+      setChatLd(false);
+      setTimeout(()=>cinRef.current?.focus(),100);
+    }
+  };
+
+  const copy=()=>{
+    if(!report) return;
+    navigator.clipboard.writeText(report).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2000)});
+  };
+
+  return(
+    <div className="app">
+      <div className="header">
+        <div className="logo-badge"><span className="ds-dot"/> DEEPSEEK · A股分析</div>
+        <h1 className="title">A股智能分析系统</h1>
+        <p className="subtitle">真实数据 · 产品价格追踪 · 行业景气分析 · AI对话</p>
+        <span className="powered">Powered by <span>DeepSeek-V3</span> · 参考慧博投资分析平台 · Wind · 东方财富</span>
+        <div className="sources">
+          <span className="src-tag src-akshare">AkShare 实时数据</span>
+          <span className="src-tag src-eastmoney">东方财富 新闻/研报/行情</span>
+          <span className="src-tag src-ths">同花顺 财务数据</span>
+          <span className="src-tag src-huibo">慧博平台 分析方法论</span>
+          <span className="src-tag src-deepseek">DeepSeek-V3 分析引擎</span>
+        </div>
+      </div>
+
+      <div className="main-card">
+        {/* API Key */}
+        <div className="apikey-panel">
+          <div className="panel-header">
+            <span className="panel-label">DEEPSEEK API KEY</span>
+            <span className={`badge ${kSet?"ok":"no"}`}>{kSet?"✓ 已配置":"未配置"}</span>
+          </div>
+          {showK?(
+            <>
+              <div className="row">
+                <input className="key-inp" type="password" placeholder="sk-..."
+                  value={kIn} onChange={e=>setKIn(e.target.value)}
+                  onKeyDown={e=>e.key==="Enter"&&saveKey()}/>
+                <button className="btn-in" onClick={saveKey}>保存</button>
+                {kSet&&<button className="btn-rd" onClick={()=>setShowK(false)}>取消</button>}
+              </div>
+              <div className="hint">
+                获取 Key：<a href="https://platform.deepseek.com/api_keys" target="_blank">platform.deepseek.com</a>
+                <span className="chip">极便宜</span><br/>
+                支付宝充值 · ¥10 可用数月 · Key 仅保存在本地浏览器
+              </div>
+            </>
+          ):(
+            <div style={{display:"flex",gap:"10px"}}>
+              <button className="btn-in" onClick={()=>setShowK(true)}>修改 Key</button>
+              <button className="btn-rd" onClick={clearKey}>清除</button>
+            </div>
+          )}
+        </div>
+
+        {/* Search */}
+        <div className="search-box">
+          <label className="search-lbl">INPUT STOCK · 输入股票名称或代码</label>
+          <div className="row">
+            <input className="s-inp" placeholder="如：长飞光纤、宁德时代、603659…"
+              value={inp} onChange={e=>setInp(e.target.value)}
+              onKeyDown={e=>e.key==="Enter"&&analyze()} disabled={loading}/>
+            <button className="btn-main" onClick={()=>analyze()} disabled={loading||!inp.trim()}>
+              {loading?"分析中…":"开始分析"}
+            </button>
+          </div>
+          <div className="tags">
+            <span className="tag-lbl">历史：</span>
+            {hist.map(s=>(
+              <button key={s} className="s-tag" onClick={()=>{setInp(s);analyze(s)}}>{s}</button>
+            ))}
+          </div>
+        </div>
+
+        {/* Loading */}
+        {loading&&(
+          <div className="loading-panel">
+            <div className="spinner"/>
+            <div className="prog-txt">正在获取真实数据并分析…</div>
+            <div className="steps">
+              {ANA_STEPS.map((s,i)=>(
+                <div key={i} className={`step ${i<sIdx?"done":i===sIdx?"active":""}`}>
+                  {i<sIdx?"✓ ":i===sIdx?"▶ ":"  "}{s}
+                </div>
+              ))}
+            </div>
+            {slowWarn&&(
+              <div className="wake-notice">
+                ⏳ 服务器首次启动需要约 30 秒唤醒，请耐心等待…<br/>
+                后续请求将会很快，无需重复操作。
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Error */}
+        {error&&!loading&&(
+          <div className="err-panel">
+            <div style={{fontSize:"15px",marginBottom:"8px"}}>⚠ 请求失败</div>
+            <div>{error}</div>
+            {(error.includes("401")||error.includes("Unauthorized"))&&<div className="err-tip">→ API Key 不正确，请重新填写</div>}
+            {(error.includes("402")||error.includes("balance")||error.includes("insufficient"))&&<div className="err-tip">→ 余额不足，请前往 platform.deepseek.com 充值（支付宝）</div>}
+            {error.includes("Failed to fetch")&&<div className="err-tip">→ 无法连接服务器，请稍后重试或检查网络</div>}
+          </div>
+        )}
+
+        {/* Report + Chat */}
+        {report&&!loading&&(
+          <div className="report-wrap">
+            {/* 数据来源徽章 */}
+            {badges&&(
+              <div className="data-badges">
+                <span style={{fontSize:"10px",color:"#4b5563",fontFamily:"JetBrains Mono",marginRight:"4px"}}>实时数据：</span>
+                <span className={`db ${badges.price?"db-on":"db-off"}`}>📈 价格行情</span>
+                <span className={`db ${badges.news>0?"db-on":"db-off"}`}>📰 新闻 {badges.news}条</span>
+                <span className={`db ${badges.reports>0?"db-on":"db-off"}`}>📋 研报 {badges.reports}篇</span>
+                <span className={`db ${badges.financial?"db-on":"db-off"}`}>💰 财务数据</span>
+                <span className={`db ${badges.fundflow?"db-on":"db-off"}`}>💹 资金流向</span>
+              </div>
+            )}
+
+            {/* 报告头部 */}
+            <div className="report-header">
+              <span className="report-title">
+                INVESTMENT REPORT · {rFor}{rCode?` (${rCode})`:""} 投资分析报告
+              </span>
+              <div className="report-meta">
+                <span className="r-date">{new Date().toLocaleDateString("zh-CN")} 生成</span>
+                <button className="copy-btn" onClick={copy}>{copied?"✓ 已复制":"复制报告"}</button>
+              </div>
+            </div>
+
+            {/* 报告正文 */}
+            <div className="report-body">{md(report)}</div>
+
+            {/* 对话区 */}
+            <div className="chat-panel">
+              <div className="chat-divider">
+                <span className="chat-dicon">💬</span>
+                <span className="chat-dtxt">继续追问 · AI 对话分析</span>
+                <span className="chat-dsub">基于真实数据报告，深入提问</span>
+              </div>
+
+              {chatMs.length>0&&(
+                <div className="msgs">
+                  {chatMs.map((m,i)=>(
+                    <div key={i} className={`msg ${m.from==="user"?"msg-u":""}`}>
+                      <div className={`av ${m.from==="ai"?"av-ai":"av-u"}`}>
+                        {m.from==="ai"?"🤖":"👤"}
+                      </div>
+                      <div className={`bubble ${m.from==="ai"?"b-ai":"b-u"}`}>
+                        {m.from==="ai"?md(m.text,true):m.text}
+                      </div>
+                    </div>
+                  ))}
+                  {chatLd&&(
+                    <div className="msg">
+                      <div className="av av-ai">🤖</div>
+                      <div className="bubble b-ai">
+                        <div className="typing"><div className="td"/><div className="td"/><div className="td"/></div>
+                      </div>
+                    </div>
+                  )}
+                  <div ref={endRef}/>
+                </div>
+              )}
+
+              <div className="chat-inp-area">
+                <div className="quick-qs">
+                  {QUICK.map(q=>(
+                    <button key={q} className="qq" onClick={()=>sendChat(q)} disabled={chatLd}>{q}</button>
+                  ))}
+                </div>
+                <div className="chat-row">
+                  <textarea
+                    ref={cinRef}
+                    className="c-inp"
+                    placeholder={`针对 ${rFor} 继续提问，Enter 发送…`}
+                    value={chatIn}
+                    onChange={e=>setChatIn(e.target.value)}
+                    onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}}}
+                    disabled={chatLd}
+                    rows={1}
+                  />
+                  <button className="send-btn" onClick={()=>sendChat()} disabled={chatLd||!chatIn.trim()}>
+                    {chatLd?"回复中…":"发送"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <p className="disc">⚠ 本报告及对话内容由 AI 基于公开数据生成，仅供参考，不构成投资建议。投资有风险，入市需谨慎。</p>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
